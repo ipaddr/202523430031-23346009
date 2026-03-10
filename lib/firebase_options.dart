@@ -46,6 +46,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '787914014083',
     projectId: 'mynotes-c58ab',
     authDomain: 'mynotes-c58ab.firebaseapp.com',
+    databaseURL:
+        'https://mynotes-c58ab-default-rtdb.asia-southeast1.firebasedatabase.app/',
     storageBucket: 'mynotes-c58ab.firebasestorage.app',
     measurementId: 'G-F3MV3N26CM',
   );
@@ -85,5 +87,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'mynotes-c58ab.firebasestorage.app',
     measurementId: 'G-4XTMD2NB54',
   );
-
 }

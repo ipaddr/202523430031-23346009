@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 class AuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
@@ -20,6 +21,12 @@ class AuthService {
     );
 
     await credential.user?.sendEmailVerification();
+
+    // TAMBAHAN: simpan user ke database
+    if (credential.user != null) {
+      await saveUserToDatabase(credential.user!);
+    }
+
     return credential.user;
   }
 
@@ -29,6 +36,11 @@ class AuthService {
       email: email,
       password: password,
     );
+
+    // TAMBAHAN: simpan user ke database jika belum ada
+    if (credential.user != null) {
+      await saveUserToDatabase(credential.user!);
+    }
 
     return credential.user;
   }
@@ -41,5 +53,12 @@ class AuthService {
   // Send verification again
   Future<void> sendEmailVerification() async {
     await currentUser?.sendEmailVerification();
+  }
+
+  // TAMBAHAN FUNGSI
+  Future<void> saveUserToDatabase(User user) async {
+    final usersRef = FirebaseDatabase.instance.ref("users/${user.uid}");
+
+    await usersRef.set({"email": user.email});
   }
 }

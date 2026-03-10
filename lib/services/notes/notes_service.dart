@@ -1,35 +1,79 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class NotesService {
-  static const _key = 'notes';
+  final DatabaseReference notesRef = FirebaseDatabase.instance.ref("notes");
 
+  // GET NOTES
   Future<List<String>> getNotes() async {
-    final prefs = await SharedPreferences.getInstance();
-    final notesJson = prefs.getString(_key);
+    final snapshot = await notesRef.get();
 
-    if (notesJson == null) {
+    if (snapshot.value == null) {
       return [];
     }
 
-    return List<String>.from(jsonDecode(notesJson));
+    final data = Map<dynamic, dynamic>.from(snapshot.value as Map);
+
+    return data.values.map((note) => note['text'] as String).toList();
   }
 
+  // CREATE NOTE
   Future<void> createNote(String text) async {
-    final prefs = await SharedPreferences.getInstance();
-    final notes = await getNotes();
+    final uid = FirebaseAuth.instance.currentUser!.uid;
 
-    notes.add(text);
-
-    await prefs.setString(_key, jsonEncode(notes));
+    await notesRef.push().set({
+      "text": text,
+      "owners": {uid: true},
+    });
   }
 
+  // DELETE NOTE
   Future<void> deleteNote(int index) async {
-    final prefs = await SharedPreferences.getInstance();
-    final notes = await getNotes();
+    final snapshot = await notesRef.get();
 
-    notes.removeAt(index);
+    if (snapshot.value == null) return;
 
-    await prefs.setString(_key, jsonEncode(notes));
+    final data = Map<dynamic, dynamic>.from(snapshot.value as Map);
+    final keys = data.keys.toList();
+
+    await notesRef.child(keys[index]).remove();
+  }
+
+  // UPDATE NOTE
+  Future<void> updateNote(int index, String newText) async {
+    final snapshot = await notesRef.get();
+
+    if (snapshot.value == null) return;
+
+    final data = Map<dynamic, dynamic>.from(snapshot.value as Map);
+    final keys = data.keys.toList();
+
+    await notesRef.child(keys[index]).update({'text': newText});
+  }
+
+  Stream<List<String>> allNotesStream() {
+    return notesRef.onValue.map((event) {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) return [];
+
+      final uid = user.uid;
+
+      final data = event.snapshot.value;
+
+      if (data == null) return [];
+
+      final notesMap = Map<dynamic, dynamic>.from(data as Map);
+
+      final notes = notesMap.values
+          .where((note) {
+            final owners = Map<dynamic, dynamic>.from(note['owners'] ?? {});
+            return owners.containsKey(uid);
+          })
+          .map((note) => note['text'] as String)
+          .toList();
+
+      return notes;
+    });
   }
 }
